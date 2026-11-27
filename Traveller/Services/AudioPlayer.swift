@@ -1,0 +1,204 @@
+import AVFoundation
+import MediaPlayer
+import Observation
+import UIKit
+
+/// One shared player for the iPhone UI and CarPlay. Owns the audio session,
+/// Now Playing info and remote commands (required for a CarPlay audio app).
+@Observable
+@MainActor
+final class AudioPlayer: NSObject {
+    static let shared = AudioPlayer()
+
+    enum State: Equatable { case idle, tuning, playing, paused, failed(String) }
+
+    private(set) var state: State = .idle
+    private(set) var station: Station?
+    /// Song/show title from the stream's ICY metadata, when the broadcaster sends it.
+    private(set) var streamTitle: String?
+    private(set) var queue: [Station] = []
+    private(set) var artwork: UIImage?
+
+    var isActive: Bool { state == .playing || state == .tuning }
+    var city: City? { station?.city }
+
+    @ObservationIgnored private let player = AVPlayer()
+    @ObservationIgnored private var statusObservation: NSKeyValueObservation?
+    @ObservationIgnored private var timeControlObservation: NSKeyValueObservation?
+    @ObservationIgnored private var metadataOutput: AVPlayerItemMetadataOutput?
+    @ObservationIgnored private var artworkTask: Task<Void, Never>?
+
+    private override init() {
+        super.init()
+        player.automaticallyWaitsToMinimizeStalling = true
+        configureRemoteCommands()
+        timeControlObservation = player.observe(\.timeControlStatus) { [weak self] p, _ in
+            let status = p.timeControlStatus
+            Task { @MainActor in self?.timeControlChanged(status) }
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)),
+                                               name: AVAudioSession.interruptionNotification, object: nil)
+    }
+
+    // MARK: Playback
+
+    func play(_ station: Station, queue: [Station]? = nil) {
+        if let queue { self.queue = queue }
+        if !self.queue.contains(where: { $0.id == station.id }) { self.queue.insert(station, at: 0) }
+        guard let url = URL(string: station.streamURL) else { state = .failed("This station has no stream."); return }
+
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
+        try? AVAudioSession.sharedInstance().setActive(true)
+
+        self.station = station
+        streamTitle = nil
+        state = .tuning
+
+        let item = AVPlayerItem(url: url)
+        let output = AVPlayerItemMetadataOutput(identifiers: nil)
+        output.setDelegate(self, queue: .main)
+        item.add(output)
+        metadataOutput = output
+
+        statusObservation = item.observe(\.status) { [weak self] item, _ in
+            let failed = item.status == .failed
+            Task { @MainActor in
+                guard let self, failed else { return }
+                self.state = .failed("This station isn't answering right now.")
+                self.updateNowPlaying()
+            }
+        }
+        player.replaceCurrentItem(with: item)
+        player.play()
+        LibraryStore.shared.noteRecent(station)
+        Task { await RadioBrowser.shared.registerClick(station) }
+        loadArtwork(for: station)
+        updateNowPlaying()
+    }
+
+    func togglePlayPause() {
+        switch state {
+        case .playing, .tuning: pause()
+        case .paused, .failed: resume()
+        case .idle: break
+        }
+    }
+
+    func pause() {
+        player.pause()
+        state = .paused
+        updateNowPlaying()
+    }
+
+    func resume() {
+        guard let station else { return }
+        // Live radio: reconnect instead of resuming a stale buffer.
+        play(station)
+    }
+
+    func stop() {
+        player.replaceCurrentItem(with: nil)
+        state = .idle
+        station = nil
+        streamTitle = nil
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    func skip(_ step: Int) {
+        guard !queue.isEmpty else { return }
+        let index = queue.firstIndex { $0.id == station?.id } ?? -step
+        let next = queue[(index + step + queue.count) % queue.count]
+        play(next)
+    }
+
+    private func timeControlChanged(_ status: AVPlayer.TimeControlStatus) {
+        guard station != nil else { return }
+        switch status {
+        case .playing: state = .playing
+        case .waitingToPlayAtSpecifiedRate: if state != .paused { state = .tuning }
+        case .paused: if case .failed = state { return }; if state != .idle { state = .paused }
+        @unknown default: break
+        }
+        updateNowPlaying()
+    }
+
+    @objc private func interrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        Task { @MainActor in
+            if type == .began { self.pause() }
+            else if let opts = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt,
+                    AVAudioSession.InterruptionOptions(rawValue: opts).contains(.shouldResume) { self.resume() }
+        }
+    }
+
+    // MARK: Now Playing + remote commands
+
+    private func configureRemoteCommands() {
+        let c = MPRemoteCommandCenter.shared()
+        c.playCommand.addTarget { [weak self] _ in Task { @MainActor in self?.resume() }; return .success }
+        c.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.pause() }; return .success }
+        c.stopCommand.addTarget { [weak self] _ in Task { @MainActor in self?.stop() }; return .success }
+        c.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.togglePlayPause() }; return .success }
+        c.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(1) }; return .success }
+        c.previousTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(-1) }; return .success }
+        c.skipForwardCommand.isEnabled = false
+        c.skipBackwardCommand.isEnabled = false
+        c.changePlaybackPositionCommand.isEnabled = false
+    }
+
+    private func updateNowPlaying() {
+        guard let station else { return }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: streamTitle ?? station.displayName,
+            MPMediaItemPropertyArtist: streamTitle == nil
+                ? (station.city.map { "Live from \($0.name)" } ?? "Live radio")
+                : station.displayName,
+            MPMediaItemPropertyAlbumTitle: station.city.map { "\($0.name), \($0.country.name)" } ?? (station.countryCode ?? ""),
+            MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyPlaybackRate: state == .playing ? 1.0 : 0.0,
+        ]
+        if let artwork {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = state == .playing ? .playing : (state == .paused ? .paused : .interrupted)
+    }
+
+    /// City photo first (it is what makes the car screen feel like a place), station logo as fallback.
+    private func loadArtwork(for station: Station) {
+        artworkTask?.cancel()
+        artworkTask = Task { [weak self] in
+            var image: UIImage?
+            if let city = station.city, let summary = try? await PlaceService.shared.summary(city.articleTitle), let url = summary.image {
+                image = await ImageLoader.shared.image(url, maxPixel: 800)
+            }
+            if image == nil, let url = station.faviconURL {
+                image = await ImageLoader.shared.image(url, maxPixel: 400)
+            }
+            guard !Task.isCancelled, let self, self.station?.id == station.id else { return }
+            self.artwork = image
+            self.updateNowPlaying()
+        }
+    }
+}
+
+extension AudioPlayer: AVPlayerItemMetadataOutputPushDelegate {
+    nonisolated func metadataOutput(_ output: AVPlayerItemMetadataOutput,
+                                    didOutputTimedMetadataGroups groups: [AVTimedMetadataGroup],
+                                    from track: AVPlayerItemTrack?) {
+        let items = groups.flatMap(\.items)
+        Task { @MainActor in
+            for item in items where item.commonKey == .commonKeyTitle || item.identifier == .icyMetadataStreamTitle {
+                if let value = try? await item.load(.stringValue) {
+                    let title = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.streamTitle = title.isEmpty ? nil : title
+                    self.updateNowPlaying()
+                }
+            }
+        }
+    }
+}
