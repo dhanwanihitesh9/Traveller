@@ -32,7 +32,11 @@ struct Station: Identifiable, Hashable, Codable {
     var tagList: [String] {
         (tags ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).capitalized }.filter { !$0.isEmpty }
     }
-    var faviconURL: URL? { favicon.flatMap { $0.isEmpty ? nil : URL(string: $0) } }
+    /// Station logos are often listed as plain http; App Transport Security only allows https for images.
+    var faviconURL: URL? {
+        guard let favicon, !favicon.isEmpty else { return nil }
+        return URL(string: favicon.hasPrefix("http://") ? "https://" + favicon.dropFirst(7) : favicon)
+    }
     var city: City? { cityID.flatMap(Cities.byID) }
     var detail: String {
         [tagList.prefix(2).joined(separator: " · "), bitrate.map { $0 > 0 ? "\($0) kbps" : "" } ?? ""]

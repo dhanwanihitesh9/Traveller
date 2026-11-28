@@ -197,6 +197,7 @@ struct PhotoViewer: View {
                         VStack(spacing: 4) {
                             Text(photo.title).font(Theme.display(22))
                             if let caption = photo.caption { Text(caption).font(.subheadline).opacity(0.75) }
+                            PhotoCreditLine(file: photo.file)
                         }
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
@@ -211,6 +212,34 @@ struct PhotoViewer: View {
                 .floatingGlass(interactive: true)
                 .padding()
                 .accessibilityLabel("Close")
+        }
+    }
+}
+
+/// "Photo: author · licence", linking to the file's page. Wikimedia photos are CC BY / CC BY-SA,
+/// which require the author and licence to be shown with the photo.
+struct PhotoCreditLine: View {
+    let file: String?
+    @State private var credit: PhotoCredit?
+
+    var body: some View {
+        Group {
+            if let credit, !credit.line.isEmpty {
+                if let page = credit.page {
+                    Link("Photo: \(credit.line)", destination: page)
+                } else {
+                    Text("Photo: \(credit.line)")
+                }
+            } else {
+                Text("Photo: Wikimedia Commons")
+            }
+        }
+        .font(.caption2)
+        .lineLimit(2)
+        .opacity(0.6)
+        .task(id: file) {
+            guard let file else { return }
+            credit = await PlaceService.shared.credit(file: file)
         }
     }
 }
@@ -267,6 +296,9 @@ struct NatureSection: View {
                 Text(s.commonName).font(Theme.display(26))
                 Text(s.scientificName).font(.subheadline.italic()).opacity(0.7)
                 Label("\(s.sightings) sightings nearby", systemImage: "binoculars.fill").font(.subheadline)
+                if let credit = s.photoCredit {
+                    Text("Photo: \(credit) · iNaturalist").font(.caption2).opacity(0.6).multilineTextAlignment(.center)
+                }
                 Spacer()
             }
             .padding(24)

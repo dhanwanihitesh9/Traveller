@@ -12,11 +12,11 @@ Traveller is a native iOS 26 app based on [hiteshdhanwani.com/traveller](https:/
 
 ### CarPlay entitlement (you must request this)
 
-CarPlay audio apps need the `com.apple.developer.carplay-audio` entitlement. It is already in `Traveller.entitlements` and works in the Simulator. **On a real iPhone, signing fails until Apple grants it.**
+CarPlay audio apps need the `com.apple.developer.carplay-audio` entitlement. It is commented out in `project.yml` for the v1 App Store release, because signing a device or distribution build fails until Apple grants it. Uncomment it to try CarPlay in the Simulator.
 
 - Request it at <https://developer.apple.com/contact/carplay/> and choose the **Audio** category. Describe the app as a live radio app.
 - When Apple approves it, enable the CarPlay Audio capability on your App ID and regenerate your provisioning profile.
-- Until then, remove the entitlement from `project.yml` when you build for a device. The phone app works without it.
+- Then uncomment the `entitlements` block in `project.yml` and run `xcodegen generate` again. The phone app works without it.
 
 ## What's inside
 
@@ -75,7 +75,14 @@ All of these are free and need no API key:
 - [iNaturalist](https://www.inaturalist.org/) API.
 - [ExchangeRate-API open access](https://www.exchangerate-api.com/docs/free).
 
-Many stations stream over plain `http`, so `NSAllowsArbitraryLoads` is on. App Review usually accepts this for radio apps when you give a reason.
+Many stations stream over plain `http`, so `NSAllowsArbitraryLoadsForMedia` is on. It covers AVPlayer streams only. Everything else uses https, and station logos listed as http are fetched over https.
+
+## App Store
+
+- `Traveller/Resources/PrivacyInfo.xcprivacy` declares no tracking, no collected data, and `UserDefaults` use (reason `CA92.1`).
+- `ITSAppUsesNonExemptEncryption` is `NO` (standard HTTPS only).
+- v1 is iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), without the CarPlay entitlement.
+- Full-size Wikimedia and iNaturalist photos show their author and licence.
 
 ## Status
 
