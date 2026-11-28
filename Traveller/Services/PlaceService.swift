@@ -6,6 +6,16 @@ struct PlacePhoto: Identifiable, Hashable {
     let url: URL
     let title: String
     let caption: String?
+    /// The file's page title ("File:…") on Wikipedia/Commons, used to look up its author and licence.
+    var file: String? = nil
+}
+
+/// Author and licence of a Wikimedia photo, shown wherever the photo is shown full size.
+struct PhotoCredit: Hashable {
+    let author: String
+    let license: String
+    let page: URL?
+    var line: String { [author.isEmpty ? nil : author, license.isEmpty ? nil : license].compactMap { $0 }.joined(separator: " · ") }
 }
 
 struct PlaceSummary: Hashable {
@@ -21,6 +31,8 @@ struct Species: Identifiable, Hashable {
     let commonName: String
     let scientificName: String
     let photo: URL?
+    /// iNaturalist's attribution for the photo, e.g. "(c) Jane Doe, some rights reserved (CC BY-NC)".
+    let photoCredit: String?
     let group: String
     let sightings: Int
     var kingdom: Kingdom { ["Plantae", "Fungi"].contains(group) ? .flora : .fauna }
@@ -46,6 +58,7 @@ actor PlaceService {
     private var summaries: [String: PlaceSummary] = [:]
     private var galleries: [String: [PlacePhoto]] = [:]
     private var rates: [String: (Date, [String: Double])] = [:]
+    private var credits: [String: PhotoCredit] = [:]
 
     private func path(_ title: String) -> String {
         title.replacingOccurrences(of: " ", with: "_")
@@ -99,7 +112,9 @@ actor PlaceService {
                 .replacingOccurrences(of: "File:", with: "")
                 .replacingOccurrences(of: "_", with: " ")
                 .components(separatedBy: ".").dropLast().joined(separator: ".")
-            return PlacePhoto(id: item.title, url: url, title: name, caption: item.caption?.text?.trimmingCharacters(in: .whitespacesAndNewlines))
+            return PlacePhoto(id: item.title, url: url, title: name,
+                              caption: item.caption?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+                              file: item.title)
         }
         let result = Array(photos.prefix(limit))
         galleries[title] = result
@@ -116,6 +131,7 @@ actor PlaceService {
                 let title: String
                 let description: String?
                 let thumbnail: Thumb?
+                let pageimage: String?
                 let index: Int?
             }
             let query: Query?
@@ -126,7 +142,7 @@ actor PlaceService {
             "ggscoord": "\(city.latitude)|\(city.longitude)",
             "ggsradius": "10000", "ggslimit": "40",
             "prop": "pageimages|description",
-            "piprop": "thumbnail", "pithumbsize": "900",
+            "piprop": "thumbnail|name", "pithumbsize": "900",
         ])
         let dto = try await HTTP.get(DTO.self, url)
         let boring = ["station", "school", "district", "constituency", "ward", "hospital", "street", "road", "company", "university", "college", "embassy"]
@@ -139,8 +155,43 @@ actor PlaceService {
             .prefix(16)
             .compactMap { p in
                 guard let thumb = p.thumbnail, let url = URL(string: thumb.source) else { return nil }
-                return PlacePhoto(id: "\(p.pageid)", url: url, title: p.title, caption: p.description?.capitalizedFirst)
+                return PlacePhoto(id: "\(p.pageid)", url: url, title: p.title, caption: p.description?.capitalizedFirst,
+                                  file: p.pageimage.map { "File:\($0)" })
             }
+    }
+
+    /// Author and licence of a Wikipedia/Commons file, from its description page metadata.
+    func credit(file: String) async -> PhotoCredit? {
+        if let hit = credits[file] { return hit }
+        struct DTO: Decodable {
+            struct Query: Decodable { let pages: [Page] }
+            struct Page: Decodable { let imageinfo: [Info]? }
+            struct Info: Decodable {
+                struct Meta: Decodable {
+                    struct Value: Decodable { let value: String }
+                    let Artist: Value?
+                    let LicenseShortName: Value?
+                }
+                let descriptionurl: String?
+                let extmetadata: Meta?
+            }
+            let query: Query?
+        }
+        let url = HTTP.url("https://en.wikipedia.org/w/api.php", [
+            "action": "query", "format": "json", "formatversion": "2",
+            "titles": file, "prop": "imageinfo", "iiprop": "extmetadata|url",
+            "iiextmetadatafilter": "Artist|LicenseShortName",
+        ])
+        guard let dto = try? await HTTP.get(DTO.self, url),
+              let info = dto.query?.pages.first?.imageinfo?.first else { return nil }
+        let author = (info.extmetadata?.Artist?.value ?? "")
+            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let credit = PhotoCredit(author: author,
+                                 license: info.extmetadata?.LicenseShortName?.value ?? "",
+                                 page: info.descriptionurl.flatMap(URL.init(string:)))
+        credits[file] = credit
+        return credit
     }
 
     // MARK: iNaturalist
@@ -149,7 +200,7 @@ actor PlaceService {
         struct DTO: Decodable {
             struct Result: Decodable {
                 struct Taxon: Decodable {
-                    struct Photo: Decodable { let medium_url: String? }
+                    struct Photo: Decodable { let medium_url: String?; let attribution: String? }
                     let id: Int
                     let name: String
                     let preferred_common_name: String?
@@ -171,6 +222,7 @@ actor PlaceService {
                     commonName: (r.taxon.preferred_common_name ?? r.taxon.name).capitalizedFirst,
                     scientificName: r.taxon.name,
                     photo: r.taxon.default_photo?.medium_url.flatMap(URL.init(string:)),
+                    photoCredit: r.taxon.default_photo?.attribution,
                     group: r.taxon.iconic_taxon_name ?? "Other",
                     sightings: r.count)
         }
