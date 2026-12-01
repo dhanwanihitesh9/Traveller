@@ -50,13 +50,16 @@ struct RemoteImage: View {
     @State private var image: UIImage?
 
     var body: some View {
-        ZStack {
-            Rectangle().fill(Color.white.opacity(0.06))
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+        // Take exactly the size offered, and crop the photo to it, so a wide or tall
+        // image can never spill outside its card.
+        Rectangle().fill(Color.white.opacity(0.06))
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+                }
             }
-        }
-        .task(id: url) {
+            .clipped()
+            .task(id: url) {
             image = nil
             guard let url else { return }
             let loaded = await ImageLoader.shared.image(url, maxPixel: maxPixel)
