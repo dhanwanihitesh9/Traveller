@@ -6,7 +6,7 @@ Traveller is a native iOS 26 app based on [hiteshdhanwani.com/traveller](https:/
 
 1. Install XcodeGen with `brew install xcodegen`. You need Xcode 26 or later.
 2. In this folder, run `xcodegen generate`, then open `Traveller.xcodeproj`.
-3. Choose your team under Signing & Capabilities, or set `DEVELOPMENT_TEAM` in `project.yml`.
+3. `project.yml` already sets the team (2S5CTC3KPB) and the bundle ID `com.hiteshdhanwani.travellerapp`. The old ID `com.hiteshdhanwani.traveller` is tied to a free Personal Team and cannot be used.
 4. Run it on an iPhone simulator.
 5. To try CarPlay, go to **I/O ▸ External Displays ▸ CarPlay** in the Simulator. In Xcode you can also use **Xcode ▸ Open Developer Tool ▸ CarPlay Simulator**.
 
