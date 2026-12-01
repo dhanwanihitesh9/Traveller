@@ -14,13 +14,15 @@ targets:
   Traveller:
     type: application
     platform: iOS
+    scheme: {}   # shared scheme, so CI and Product > Archive find it
     sources:
       - path: Traveller
     info:
       path: Traveller/Info.plist
       properties:
         CFBundleDisplayName: Traveller
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground   # the app's near-black, so launch has no white flash
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIUserInterfaceStyle: Dark
