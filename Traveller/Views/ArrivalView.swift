@@ -40,7 +40,7 @@ struct ArrivalView: View {
                               blur: min(max(scrollY - 40, 0) / 30, 18),
                               index: $photoIndex)
                 WeatherParticles(condition: content.forecast?.current.condition ?? model.weather[city.id]?.condition)
-                    .opacity(max(0, 1 - scrollY / 400))
+                    .opacity(Double(max(0, 1 - scrollY / 400)))
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -81,7 +81,7 @@ struct ArrivalView: View {
         .background(Theme.ink)
         .foregroundStyle(Theme.paper)
         .task(id: city.id) { await load() }
-        .onChange(of: genre) { _, _ in Task { await loadStations(autoplay: true) } }
+        .onChange(of: genre) { _, _ in Task<Void, Never> { await loadStations(autoplay: true) } }
         .fullScreenCover(item: $viewer) { req in PhotoViewer(photos: req.photos, index: req.index) }
         .gesture(
             DragGesture(minimumDistance: 40).onEnded { v in
