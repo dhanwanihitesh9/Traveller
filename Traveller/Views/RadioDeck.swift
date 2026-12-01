@@ -68,6 +68,7 @@ struct RadioDeck: View {
         }
         .padding(18)
         .background(.black.opacity(0.35), in: .rect(cornerRadius: 26))
+        .clipShape(.rect(cornerRadius: 26))
         .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.12)))
     }
 
@@ -164,7 +165,9 @@ struct RadioDeck: View {
                 }
             }
         }
-        .scrollClipDisabled()
+        // Scroll edge to edge inside the card, but never past its edges.
+        .contentMargins(.horizontal, 18, for: .scrollContent)
+        .padding(.horizontal, -18)
     }
 }
 

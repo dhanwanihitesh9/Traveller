@@ -16,6 +16,7 @@ struct InfoCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background(.black.opacity(0.35), in: .rect(cornerRadius: 26))
+        .clipShape(.rect(cornerRadius: 26))
         .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.12)))
         .foregroundStyle(Theme.paper)
     }
@@ -170,7 +171,9 @@ struct PhotoCarousel: View {
                     .scrollTargetLayout()
                 }
                 .scrollTargetBehavior(.viewAligned)
-                .scrollClipDisabled()
+                // Scroll edge to edge inside the card, but never past its edges.
+                .contentMargins(.horizontal, 18, for: .scrollContent)
+                .padding(.horizontal, -18)
             }
         }
     }
@@ -266,25 +269,37 @@ struct NatureSection: View {
                 if isLoading { ProgressView().frame(maxWidth: .infinity) }
                 else { Text("No recent sightings recorded here.").font(.subheadline).opacity(0.6) }
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
-                    ForEach(shown) { s in
-                        Button { focused = s } label: {
-                            ZStack(alignment: .bottomLeading) {
-                                RemoteImage(url: s.photo, maxPixel: 500)
-                                    .aspectRatio(1, contentMode: .fill)
-                                LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Image(systemName: s.symbol).font(.caption2)
-                                    Text(s.commonName).font(.caption.weight(.semibold)).lineLimit(2)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(shown) { s in
+                            Button { focused = s } label: {
+                                ZStack(alignment: .bottomLeading) {
+                                    RemoteImage(url: s.photo, maxPixel: 600)
+                                        .frame(width: 160, height: 200)
+                                    LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Image(systemName: s.symbol).font(.caption)
+                                        Text(s.commonName).font(.subheadline.weight(.semibold)).lineLimit(2)
+                                        Text(s.scientificName).font(.caption2.italic()).opacity(0.75).lineLimit(1)
+                                    }
+                                    .padding(10)
                                 }
-                                .padding(8)
+                                .frame(width: 160, height: 200)
+                                .clipShape(.rect(cornerRadius: 18))
+                                .foregroundStyle(.white)
                             }
-                            .clipShape(.rect(cornerRadius: 16))
-                            .foregroundStyle(.white)
+                            .buttonStyle(.plain)
+                            .scrollTransition(axis: .horizontal) { content, phase in
+                                content.scaleEffect(phase.isIdentity ? 1 : 0.92).opacity(phase.isIdentity ? 1 : 0.7)
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.viewAligned)
+                .contentMargins(.horizontal, 18, for: .scrollContent)
+                .padding(.horizontal, -18)
+                .id(kingdom)
                 .animation(.snappy, value: kingdom)
             }
             Text("Research-grade sightings within 30 km, from iNaturalist.").font(.caption2).opacity(0.5)
