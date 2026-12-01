@@ -81,6 +81,7 @@ Many stations stream over plain `http`, so `NSAllowsArbitraryLoadsForMedia` is o
 
 - `Traveller/Resources/PrivacyInfo.xcprivacy` declares no tracking, no collected data, and `UserDefaults` use (reason `CA92.1`).
 - `ITSAppUsesNonExemptEncryption` is `NO` (standard HTTPS only).
+- `.github/workflows/build.yml` compiles an unsigned Release build on a GitHub macOS runner for every pull request, so build errors show up without a Mac.
 - v1 is iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), without the CarPlay entitlement.
 - Full-size Wikimedia and iNaturalist photos show their author and licence.
 
