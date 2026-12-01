@@ -8,8 +8,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: 2S5CTC3KPB   # Hitesh Dhanwani (Apple Developer Program)
+    CURRENT_PROJECT_VERSION: "2"
+    DEVELOPMENT_TEAM: 2S5CTC3KPB   # set your Apple team ID
 targets:
   Traveller:
     type: application
