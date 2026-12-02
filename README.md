@@ -40,8 +40,10 @@ Every tune-in to a new city plays like a flight. Apple doesn't let audio apps dr
 - **Favourites** tab: favourite cities as a photo row, saved stations, recently played.
 - **Genres** tab: stations from around the world for each genre.
 - **Passport** tab: every city you have tuned in to, with the date of the first landing.
-- **Now Playing**: the artwork is a "boarding pass", a globe turned to the city with the route arcing in from the last one. The second line reads "Lisbon, Portugal · 18° · 9:42 PM" and opens the city page. Buttons: star the station, heart the city, fly on.
-- **Sound**: on arrival, a two-note chime (synthesised, no sound files) and a short spoken welcome play over the lowered radio. Turn it off in My Traveller ▸ In the car.
+- **Now Playing**: the artwork starts as a "boarding pass", a globe turned to the city with the route arcing in from the last one, then becomes a slow slideshow of city postcards (one every 2.5 minutes). The station's logo sits on top as a badge. The second line reads "Lisbon, Portugal · 18° · 9:42 PM" and opens the city page. Buttons: star the station, heart the city, fly on.
+- **Sound**: on arrival, a two-note chime (synthesised, no sound files), a hello in the city's own language, and a short spoken welcome. The radio fades out for it and fades back in afterwards. Turn it off in My Traveller ▸ In the car.
+- **Siri** (App Intents, no entitlement): "Fly to Tokyo with Traveller", "Surprise me with Traveller", "Fly on with Traveller".
+- **Globe widget** (`TravellerWidget`, small): the globe turned to the city you're listening to, for the Home Screen and the CarPlay dashboard. The app shares the city through the app group `group.com.hiteshdhanwani.travellerapp`.
 - 4 tabs (the audio-app maximum), at most 5 templates deep. Audio uses `AVAudioSession` `.playback`; `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` handle play, pause and next or previous station.
 
 ### Design

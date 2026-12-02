@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: "4"
     DEVELOPMENT_TEAM: 2S5CTC3KPB   # set your Apple team ID
 targets:
   Traveller:
@@ -46,9 +46,44 @@ targets:
       path: Traveller/Traveller.entitlements
       properties:
         com.apple.developer.carplay-audio: true
+        # Shared with the globe widget: which city is playing.
+        com.apple.security.application-groups: [group.com.hiteshdhanwani.travellerapp]
+    dependencies:
+      - target: TravellerWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hiteshdhanwani.travellerapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"   # iPhone only for v1 (iPad layout not yet tested)
         CODE_SIGN_STYLE: Automatic
+
+  TravellerWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TravellerWidget
+      # Shared with the app: the cities, regions and the drawn globe.
+      - path: Traveller/Models/City.swift
+      - path: Traveller/Models/Cities.swift
+      - path: Traveller/Models/Region.swift
+      - path: Traveller/Models/SharedState.swift
+      - path: Traveller/CarPlay/GlobeRenderer.swift
+      - path: Traveller/CarPlay/LandDots.swift
+    info:
+      path: TravellerWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Traveller Globe
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: TravellerWidget/TravellerWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.hiteshdhanwani.travellerapp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hiteshdhanwani.travellerapp.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
