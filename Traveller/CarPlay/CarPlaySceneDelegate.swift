@@ -18,8 +18,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private let passportTab = CPListTemplate(title: "Passport", sections: [])
     private var observers: [NSObjectProtocol] = []
 
-    /// The Now Playing artwork for the city we last landed in.
+    /// The flight we last landed: where from, for redrawing the boarding pass.
     private var boardingPass: (cityID: String, origin: City?, image: UIImage)?
+    /// What Now Playing shows right now: the boarding pass, then a slow slideshow of postcards.
+    private var artwork: (cityID: String, image: UIImage)?
+    private var slideshow: Task<Void, Never>?
+    /// Seconds between photos. Slow on purpose: a car screen shouldn't flicker.
+    private let slideInterval: Double = 150
 
     private var scale: CGFloat {
         let s = interfaceController?.carTraitCollection.displayScale ?? 0
@@ -67,8 +72,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let player = AudioPlayer.shared
         player.onCityChange = { [weak self] from, to in self?.landed(in: to, from: from) }
         player.nowPlayingArtwork = { [weak self] station in
-            guard let pass = self?.boardingPass, pass.cityID == station.cityID else { return nil }
-            return pass.image
+            guard let art = self?.artwork, art.cityID == station.cityID else { return nil }
+            return art.image
         }
         if let city = player.city { landed(in: city, from: nil, announce: false) }
 
@@ -95,7 +100,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         player.onCityChange = nil
         player.nowPlayingArtwork = nil
         player.refreshNowPlaying()
+        slideshow?.cancel()
+        slideshow = nil
         boardingPass = nil
+        artwork = nil
         interfaceController = nil
     }
 
@@ -103,8 +111,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         rebuildFly()
         // Redraw the boarding pass now that the local time and temperature are known.
         if let pass = boardingPass, let city = Cities.byID(pass.cityID) {
-            boardingPass = (city.id, pass.origin,
-                            GlobeRenderer.boardingPass(to: city, from: pass.origin, weather: AppModel.shared.weather[city.id]))
+            let image = GlobeRenderer.boardingPass(to: city, from: pass.origin, weather: AppModel.shared.weather[city.id])
+            if artwork?.image === pass.image { artwork = (city.id, image) }
+            boardingPass = (city.id, pass.origin, image)
         }
         AudioPlayer.shared.refreshNowPlaying()
     }
@@ -113,19 +122,46 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// Called whenever playback moves to a new city, from CarPlay or from the phone.
     private func landed(in city: City, from origin: City?, announce: Bool = true) {
-        boardingPass = (city.id, origin,
-                        GlobeRenderer.boardingPass(to: city, from: origin, weather: AppModel.shared.weather[city.id]))
+        let pass = GlobeRenderer.boardingPass(to: city, from: origin, weather: AppModel.shared.weather[city.id])
+        boardingPass = (city.id, origin, pass)
+        artwork = (city.id, pass)
+        startSlideshow(for: city)
         if announce { TravelAnnouncer.shared.announceArrival(in: city) }
         rebuildFly()
         refreshNowPlayingButtons()
     }
 
+    /// While a city plays, Now Playing turns into a slow slideshow: the boarding pass first,
+    /// then the city's Wikipedia photos as postcards, one every couple of minutes, with the
+    /// boarding pass coming round again after each lap.
+    private func startSlideshow(for city: City) {
+        slideshow?.cancel()
+        slideshow = Task { [weak self] in
+            guard let gallery = try? await PlaceService.shared.gallery(city.articleTitle, limit: 12), !gallery.isEmpty else { return }
+            var index = 0
+            while true {
+                try? await Task.sleep(for: .seconds(index == 0 ? 45 : self?.slideInterval ?? 150))
+                guard !Task.isCancelled, let self, AudioPlayer.shared.city?.id == city.id else { return }
+                let lap = gallery.count + 1
+                let slot = index % lap
+                index += 1
+                if slot == gallery.count {
+                    if let pass = self.boardingPass, pass.cityID == city.id { self.artwork = (city.id, pass.image) }
+                } else if let photo = await ImageLoader.shared.image(gallery[slot].url, maxPixel: 1200) {
+                    guard !Task.isCancelled, AudioPlayer.shared.city?.id == city.id else { return }
+                    self.artwork = (city.id, GlobeRenderer.postcard(photo, city: city, weather: AppModel.shared.weather[city.id]))
+                } else {
+                    continue
+                }
+                AudioPlayer.shared.refreshNowPlaying()
+            }
+        }
+    }
+
     /// Tune in to a city's first live station, then Now Playing.
     private func fly(to city: City, completion: @escaping () -> Void = {}) {
         Task {
-            let stations = (try? await RadioBrowser.shared.stations(for: city, genre: AppModel.shared.genre)) ?? []
-            if let pick = stations.first {
-                AudioPlayer.shared.play(pick, queue: stations)
+            if await AppModel.shared.tuneIn(to: city) {
                 showNowPlaying()
             } else {
                 alert("\(city.name) is quiet right now")
@@ -134,23 +170,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
     }
 
-    /// Where the traveller is now: what's playing, else where the phone last arrived, else home.
-    private var currentCity: City {
-        AudioPlayer.shared.city ?? AppModel.shared.arrival ?? Cities.all[0]
-    }
-
-    /// The next city west, so a long drive follows the sun around the world.
-    private func nextStopWest(from city: City) -> City {
-        func westward(_ other: City) -> Double {
-            var d = city.longitude - other.longitude
-            while d <= 0 { d += 360 }
-            return d
-        }
-        let score: (City) -> Double = { westward($0) + 0.35 * abs($0.latitude - city.latitude) }
-        return Cities.all
-            .filter { $0.id != city.id && westward($0) >= 2 }
-            .min { score($0) < score($1) } ?? Cities.all[0]
-    }
+    private var currentCity: City { AppModel.shared.currentCity }
+    private func nextStopWest(from city: City) -> City { AppModel.shared.nextStopWest(from: city) }
 
     // MARK: Fly tab
 
@@ -566,54 +587,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             guard let summary = try? await PlaceService.shared.summary(city.articleTitle), let url = summary.image,
                   let image = await ImageLoader.shared.image(url, maxPixel: 200) else { return }
             done(image)
-        }
-    }
-}
-
-/// Coarse regions for browsing the globe on a car screen.
-enum Region: String, CaseIterable {
-    case middleEast = "Middle East & Caucasus"
-    case europe = "Europe"
-    case africa = "Africa"
-    case southAsia = "South Asia"
-    case eastAsia = "East & Southeast Asia"
-    case oceania = "Oceania & Pacific"
-    case northAmerica = "North America"
-    case latinAmerica = "Latin America & Caribbean"
-
-    /// Fits under a globe in an image row.
-    var shortName: String {
-        switch self {
-        case .middleEast: "Middle East"
-        case .europe: "Europe"
-        case .africa: "Africa"
-        case .southAsia: "South Asia"
-        case .eastAsia: "East Asia"
-        case .oceania: "Oceania"
-        case .northAmerica: "N. America"
-        case .latinAmerica: "Latin America"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .europe, .africa, .middleEast: "globe.europe.africa.fill"
-        case .southAsia, .eastAsia, .oceania: "globe.asia.australia.fill"
-        case .northAmerica, .latinAmerica: "globe.americas.fill"
-        }
-    }
-
-    static func of(_ city: City) -> Region {
-        if city.name == "Honolulu" { return .oceania }
-        switch city.countryCode {
-        case "AE", "AM", "GE", "AZ", "TR", "LB", "JO", "OM", "QA": return .middleEast
-        case "EG", "MA", "NG", "GH", "KE", "ET", "ZA": return .africa
-        case "IN", "PK", "NP", "LK", "BD": return .southAsia
-        case "ID", "TH", "VN", "MY", "SG", "PH", "HK", "TW", "KR", "JP": return .eastAsia
-        case "AU", "NZ": return .oceania
-        case "US", "CA": return .northAmerica
-        case "MX", "CU", "JM", "CO", "PE", "CL", "AR", "BR": return .latinAmerica
-        default: return .europe
         }
     }
 }

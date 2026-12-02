@@ -81,7 +81,11 @@ final class AudioPlayer: NSObject {
         LibraryStore.shared.noteRecent(station)
         if let city = station.city {
             LibraryStore.shared.stamp(city)
-            if city.id != previousCity?.id { onCityChange?(previousCity, city) }
+            if city.id != previousCity?.id {
+                onCityChange?(previousCity, city)
+                SharedState.listening(in: city, station: station.displayName,
+                                      utcOffset: AppModel.shared.weather[city.id]?.utcOffsetSeconds)
+            }
         }
         Task { await RadioBrowser.shared.registerClick(station) }
         loadArtwork(for: station)
@@ -125,17 +129,22 @@ final class AudioPlayer: NSObject {
         play(next)
     }
 
-    /// Lowers the radio under an announcement, then brings it back smoothly.
+    /// Fades the radio out for an announcement (quickly), or back in afterwards (slowly),
+    /// so the welcome and the station hand over smoothly instead of talking over each other.
     func duck(_ on: Bool) {
         duckTask?.cancel()
-        let target: Float = on ? 0.15 : 1
+        let target: Float = on ? 0 : 1
+        let duration = on ? 0.35 : 2.5
         duckTask = Task { [weak self] in
             guard let self else { return }
             let start = self.player.volume
-            for step in 1...10 {
-                try? await Task.sleep(for: .milliseconds(on ? 20 : 60))
+            let steps = on ? 8 : 30
+            for step in 1...steps {
+                try? await Task.sleep(for: .seconds(duration / Double(steps)))
                 if Task.isCancelled { return }
-                self.player.volume = start + (target - start) * Float(step) / 10
+                let t = Float(step) / Float(steps)
+                let eased = on ? t : t * t * (3 - 2 * t)   // smoothstep for the fade-in
+                self.player.volume = start + (target - start) * eased
             }
         }
     }

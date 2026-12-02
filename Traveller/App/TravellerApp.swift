@@ -19,6 +19,13 @@ struct TravellerApp: App {
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Lets Siri understand "Fly to Tokyo with Traveller" for every city on the globe.
+        TravellerShortcuts.updateAppShortcutParameters()
+        return true
+    }
+
+    func application(_ application: UIApplication,
                      configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         if session.role == .carTemplateApplication {

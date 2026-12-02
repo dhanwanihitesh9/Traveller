@@ -75,4 +75,33 @@ final class AppModel {
     func arrive(at city: City) {
         arrival = city
     }
+
+    // MARK: Flights (shared by CarPlay and Siri)
+
+    /// Where the traveller is now: what's playing, else where the phone last arrived, else home.
+    var currentCity: City {
+        AudioPlayer.shared.city ?? arrival ?? Cities.all[0]
+    }
+
+    /// The next city west, so a long drive follows the sun around the world.
+    func nextStopWest(from city: City) -> City {
+        func westward(_ other: City) -> Double {
+            var d = city.longitude - other.longitude
+            while d <= 0 { d += 360 }
+            return d
+        }
+        let score: (City) -> Double = { westward($0) + 0.35 * abs($0.latitude - city.latitude) }
+        return Cities.all
+            .filter { $0.id != city.id && westward($0) >= 2 }
+            .min { score($0) < score($1) } ?? Cities.all[0]
+    }
+
+    /// Plays a city's first live station. Returns false when it has none.
+    @discardableResult
+    func tuneIn(to city: City) async -> Bool {
+        let stations = (try? await RadioBrowser.shared.stations(for: city, genre: genre)) ?? []
+        guard let first = stations.first else { return false }
+        AudioPlayer.shared.play(first, queue: stations)
+        return true
+    }
 }
