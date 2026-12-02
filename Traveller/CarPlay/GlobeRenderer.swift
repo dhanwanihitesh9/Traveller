@@ -159,13 +159,22 @@ enum GlobeRenderer {
             let a = Sphere.unit(origin.latitude, origin.longitude), b = Sphere.unit(marker.latitude, marker.longitude)
             let ω = acos(max(-1, min(1, a.dot(b))))
             let lift = 0.22 * min(1, ω / 1.2)
+            // Bow the route upwards on screen too, so it reads as a flight path even when
+            // it crosses the middle of the globe, where height alone doesn't show.
+            let pa = view.project(a), pb = view.project(b)
+            let chord = max(1e-6, hypot(pb.x - pa.x, pb.y - pa.y))
+            var nx = -(pb.y - pa.y) / chord, ny = (pb.x - pa.x) / chord
+            if ny < 0 { nx = -nx; ny = -ny }
             let path = UIBezierPath()
             var drawing = false
             let steps = 96
             for i in 0...steps {
                 let t = Double(i) / Double(steps)
-                let p = view.project(Sphere.slerp(a, b, t).scaled(1 + lift * sin(.pi * t)))
+                var p = view.project(Sphere.slerp(a, b, t).scaled(1 + lift * sin(.pi * t)))
                 let visible = p.z > 0 || p.x * p.x + p.y * p.y > 1
+                let bow = 0.22 * chord * sin(.pi * t)
+                p.x += nx * bow
+                p.y += ny * bow
                 if visible {
                     drawing ? path.addLine(to: screen(p)) : path.move(to: screen(p))
                     drawing = true
