@@ -23,6 +23,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     /// What Now Playing shows right now: the boarding pass, then a slow slideshow of postcards.
     private var artwork: (cityID: String, image: UIImage)?
     private var slideshow: Task<Void, Never>?
+    /// Station logos for the badge, by station ID, and the last composed artwork.
+    private var logos: [String: UIImage] = [:]
+    private var logoRequests: Set<String> = []
+    private var composed: (key: String, image: UIImage)?
     /// Seconds between photos. Slow on purpose: a car screen shouldn't flicker.
     private let slideInterval: Double = 150
 
@@ -72,8 +76,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let player = AudioPlayer.shared
         player.onCityChange = { [weak self] from, to in self?.landed(in: to, from: from) }
         player.nowPlayingArtwork = { [weak self] station in
-            guard let art = self?.artwork, art.cityID == station.cityID else { return nil }
-            return art.image
+            self?.nowPlayingImage(for: station)
         }
         if let city = player.city { landed(in: city, from: nil, announce: false) }
 
@@ -129,6 +132,31 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if announce { TravelAnnouncer.shared.announceArrival(in: city) }
         rebuildFly()
         refreshNowPlayingButtons()
+    }
+
+    /// The current slide with the playing station's logo badged on top.
+    private func nowPlayingImage(for station: Station) -> UIImage? {
+        guard let art = artwork, art.cityID == station.cityID else { return nil }
+        let logo = logos[station.id]
+        if logo == nil { loadLogo(for: station) }
+        let key = "\(ObjectIdentifier(art.image).hashValue)-\(station.id)-\(logo != nil)"
+        if let composed, composed.key == key { return composed.image }
+        let image = GlobeRenderer.withStationBadge(art.image, logo: logo, name: station.displayName)
+        composed = (key, image)
+        return image
+    }
+
+    private func loadLogo(for station: Station) {
+        guard let url = station.faviconURL, !logoRequests.contains(station.id) else { return }
+        logoRequests.insert(station.id)
+        Task {
+            // Tiny favicons look blurry blown up; those stations get the name pill instead.
+            guard let image = await ImageLoader.shared.image(url, maxPixel: 300),
+                  min(image.size.width, image.size.height) * image.scale >= 64 else { return }
+            logos[station.id] = image
+            if logos.count > 40 { logos = [station.id: image] }
+            if AudioPlayer.shared.station?.id == station.id { AudioPlayer.shared.refreshNowPlaying() }
+        }
     }
 
     /// While a city plays, Now Playing turns into a slow slideshow: the boarding pass first,

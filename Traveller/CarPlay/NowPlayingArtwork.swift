@@ -25,7 +25,6 @@ extension GlobeRenderer {
 
             // Top line: a quiet label and the local time.
             let mono = UIFont.monospacedSystemFont(ofSize: 17, weight: .semibold)
-            draw("NOW ARRIVING", at: CGPoint(x: 36, y: 30), font: mono, color: brass, kern: 2)
             if let weather {
                 let time = localTime(weather.utcOffsetSeconds).uppercased()
                 draw(time, at: CGPoint(x: side - 36, y: 30), font: mono, color: brass, kern: 2, alignRight: true)
@@ -37,6 +36,7 @@ extension GlobeRenderer {
                 serif = serif.withSize(serif.pointSize - 2)
             }
             draw(city.name, at: CGPoint(x: 36, y: side - 70 - serif.lineHeight), font: serif, color: paper)
+            draw("NOW ARRIVING", at: CGPoint(x: 36, y: side - 70 - serif.lineHeight - 18), font: mono.withSize(14), color: brass, kern: 2)
 
             var facts = [city.country.name.uppercased()]
             if let weather { facts.append("\(formatTemp(weather.temperature)) \(weather.condition.label.uppercased())") }
@@ -89,6 +89,43 @@ extension GlobeRenderer {
             }
             draw(facts.joined(separator: "  ·  "), at: CGPoint(x: 36, y: side - 56),
                  font: UIFont.monospacedSystemFont(ofSize: 15, weight: .medium), color: paper.withAlphaComponent(0.85), kern: 1.2)
+        }
+    }
+
+    /// Puts the station's logo on the artwork as a clear badge, top left, so you always see
+    /// which station is on while the city photos change behind it. Without a logo, the
+    /// station's name goes in a pill instead.
+    static func withStationBadge(_ base: UIImage, logo: UIImage?, name: String) -> UIImage {
+        let side = base.size.width
+        return render(size: base.size, scale: base.scale, opaque: true) { ctx, _ in
+            base.draw(at: .zero)
+            let cg = ctx.cgContext
+            let inset: CGFloat = 28
+            if let logo {
+                let tile = CGRect(x: inset, y: inset, width: side * 0.2, height: side * 0.2)
+                cg.saveGState()
+                cg.setShadow(offset: CGSize(width: 0, height: 4), blur: 14, color: UIColor.black.withAlphaComponent(0.45).cgColor)
+                UIColor.white.setFill()
+                UIBezierPath(roundedRect: tile, cornerRadius: tile.width * 0.22).fill()
+                cg.restoreGState()
+                let box = tile.insetBy(dx: tile.width * 0.1, dy: tile.height * 0.1)
+                let k = min(box.width / logo.size.width, box.height / logo.size.height)
+                let w = logo.size.width * k, h = logo.size.height * k
+                cg.saveGState()
+                UIBezierPath(roundedRect: tile, cornerRadius: tile.width * 0.22).addClip()
+                logo.draw(in: CGRect(x: box.midX - w / 2, y: box.midY - h / 2, width: w, height: h))
+                cg.restoreGState()
+            } else {
+                var text = name.uppercased()
+                if text.count > 26 { text = String(text.prefix(25)) + "…" }
+                let font = UIFont.monospacedSystemFont(ofSize: 15, weight: .semibold)
+                let attrs: [NSAttributedString.Key: Any] = [.font: font, .kern: 1.2]
+                let size = (text as NSString).size(withAttributes: attrs)
+                let pill = CGRect(x: inset, y: inset, width: size.width + 28, height: size.height + 14)
+                ink.withAlphaComponent(0.75).setFill()
+                UIBezierPath(roundedRect: pill, cornerRadius: pill.height / 2).fill()
+                draw(text, at: CGPoint(x: pill.minX + 14, y: pill.minY + 7), font: font, color: brass, kern: 1.2)
+            }
         }
     }
 }
