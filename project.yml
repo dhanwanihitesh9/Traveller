@@ -21,6 +21,8 @@ targets:
       path: Traveller/Info.plist
       properties:
         CFBundleDisplayName: Traveller
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: LaunchBackground   # the app's near-black, so launch has no white flash
         UIBackgroundModes: [audio]
