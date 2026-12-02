@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// "★ My stations" and "📍 My places", plus recents and the home currency. Stored in UserDefaults.
+/// "★ My stations" and "📍 My places" (favourite cities), plus recents, passport stamps and the
+/// home currency. Stored in UserDefaults, on the device only.
 @Observable
 @MainActor
 final class LibraryStore {
@@ -10,11 +11,16 @@ final class LibraryStore {
     private(set) var pinnedCityIDs: [String] = []
     private(set) var savedStations: [Station] = []
     private(set) var recentStations: [Station] = []
+    /// Passport: each city tuned in to, with the first time it happened.
+    private(set) var stamps: [String: Date] = [:]
+    /// Spoken welcome and chime when CarPlay flies to a new city.
+    var announceArrivals: Bool { didSet { defaults.set(announceArrivals, forKey: Keys.announce) } }
     var homeCurrency: String { didSet { defaults.set(homeCurrency, forKey: Keys.currency) } }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     private enum Keys {
         static let cities = "pinnedCities", stations = "savedStations", recents = "recentStations", currency = "homeCurrency"
+        static let stamps = "passportStamps", announce = "announceArrivals"
     }
 
     private init() {
@@ -22,6 +28,8 @@ final class LibraryStore {
         savedStations = Self.decode(defaults.data(forKey: Keys.stations))
         recentStations = Self.decode(defaults.data(forKey: Keys.recents))
         homeCurrency = defaults.string(forKey: Keys.currency) ?? Locale.current.currency?.identifier ?? "USD"
+        stamps = (defaults.dictionary(forKey: Keys.stamps) as? [String: Date]) ?? [:]
+        announceArrivals = defaults.object(forKey: Keys.announce) as? Bool ?? true
     }
 
     var pinnedCities: [City] { pinnedCityIDs.compactMap(Cities.byID) }
@@ -37,6 +45,19 @@ final class LibraryStore {
     func toggleSave(_ station: Station) {
         if let i = savedStations.firstIndex(where: { $0.id == station.id }) { savedStations.remove(at: i) } else { savedStations.insert(station, at: 0) }
         defaults.set(Self.encode(savedStations), forKey: Keys.stations)
+        NotificationCenter.default.post(name: .libraryChanged, object: nil)
+    }
+
+    /// Stamped cities, most recent first stamp first.
+    var stampedCities: [(city: City, date: Date)] {
+        stamps.compactMap { id, date in Cities.byID(id).map { ($0, date) } }.sorted { $0.date > $1.date }
+    }
+
+    /// Records the first landing in a city. Later visits keep the original date.
+    func stamp(_ city: City) {
+        guard stamps[city.id] == nil else { return }
+        stamps[city.id] = .now
+        defaults.set(stamps, forKey: Keys.stamps)
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
 
