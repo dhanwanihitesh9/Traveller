@@ -27,6 +27,13 @@ final class AudioPlayer: NSObject {
     @ObservationIgnored private var timeControlObservation: NSKeyValueObservation?
     @ObservationIgnored private var metadataOutput: AVPlayerItemMetadataOutput?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
+    @ObservationIgnored private var duckTask: Task<Void, Never>?
+
+    /// CarPlay sets this to show its own Now Playing artwork (the boarding-pass globe).
+    /// Returning nil falls back to the city photo.
+    @ObservationIgnored var nowPlayingArtwork: (@MainActor (Station) -> UIImage?)?
+    /// Called when playback moves to a station in a different city: (from, to).
+    @ObservationIgnored var onCityChange: (@MainActor (City?, City) -> Void)?
 
     private override init() {
         super.init()
@@ -50,6 +57,7 @@ final class AudioPlayer: NSObject {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, policy: .longFormAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
 
+        let previousCity = self.station?.city
         self.station = station
         streamTitle = nil
         state = .tuning
@@ -71,6 +79,10 @@ final class AudioPlayer: NSObject {
         player.replaceCurrentItem(with: item)
         player.play()
         LibraryStore.shared.noteRecent(station)
+        if let city = station.city {
+            LibraryStore.shared.stamp(city)
+            if city.id != previousCity?.id { onCityChange?(previousCity, city) }
+        }
         Task { await RadioBrowser.shared.registerClick(station) }
         loadArtwork(for: station)
         updateNowPlaying()
@@ -113,6 +125,21 @@ final class AudioPlayer: NSObject {
         play(next)
     }
 
+    /// Lowers the radio under an announcement, then brings it back smoothly.
+    func duck(_ on: Bool) {
+        duckTask?.cancel()
+        let target: Float = on ? 0.15 : 1
+        duckTask = Task { [weak self] in
+            guard let self else { return }
+            let start = self.player.volume
+            for step in 1...10 {
+                try? await Task.sleep(for: .milliseconds(on ? 20 : 60))
+                if Task.isCancelled { return }
+                self.player.volume = start + (target - start) * Float(step) / 10
+            }
+        }
+    }
+
     private func timeControlChanged(_ status: AVPlayer.TimeControlStatus) {
         guard station != nil else { return }
         switch status {
@@ -149,6 +176,9 @@ final class AudioPlayer: NSObject {
         c.changePlaybackPositionCommand.isEnabled = false
     }
 
+    /// Re-publishes Now Playing info, e.g. after the weather or the artwork changes.
+    func refreshNowPlaying() { updateNowPlaying() }
+
     private func updateNowPlaying() {
         guard let station else { return }
         var info: [String: Any] = [
@@ -156,16 +186,26 @@ final class AudioPlayer: NSObject {
             MPMediaItemPropertyArtist: streamTitle == nil
                 ? (station.city.map { "Live from \($0.name)" } ?? "Live radio")
                 : station.displayName,
-            MPMediaItemPropertyAlbumTitle: station.city.map { "\($0.name), \($0.country.name)" } ?? (station.countryCode ?? ""),
+            MPMediaItemPropertyAlbumTitle: station.city.map(Self.placeLine) ?? (station.countryCode ?? ""),
             MPNowPlayingInfoPropertyIsLiveStream: true,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyPlaybackRate: state == .playing ? 1.0 : 0.0,
         ]
-        if let artwork {
+        if let artwork = nowPlayingArtwork?(station) ?? artwork {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = state == .playing ? .playing : (state == .paused ? .paused : .interrupted)
+    }
+
+    /// "Lisbon, Portugal · 18° · 9:42 PM" once the weather is in.
+    static func placeLine(_ city: City) -> String {
+        var parts = ["\(city.name), \(city.country.name)"]
+        if let w = AppModel.shared.weather[city.id] {
+            parts.append(formatTemp(w.temperature))
+            parts.append(localTime(w.utcOffsetSeconds))
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// City photo first (it is what makes the car screen feel like a place), station logo as fallback.

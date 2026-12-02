@@ -10,13 +10,9 @@ Traveller is a native iOS 26 app based on [hiteshdhanwani.com/traveller](https:/
 4. Run it on an iPhone simulator.
 5. To try CarPlay, go to **I/O ▸ External Displays ▸ CarPlay** in the Simulator. In Xcode you can also use **Xcode ▸ Open Developer Tool ▸ CarPlay Simulator**.
 
-### CarPlay entitlement (you must request this)
+### CarPlay entitlement
 
-CarPlay audio apps need the `com.apple.developer.carplay-audio` entitlement. It is commented out in `project.yml` for the v1 App Store release, because signing a device or distribution build fails until Apple grants it. Uncomment it to try CarPlay in the Simulator.
-
-- Request it at <https://developer.apple.com/contact/carplay/> and choose the **Audio** category. Describe the app as a live radio app.
-- When Apple approves it, enable the CarPlay Audio capability on your App ID and regenerate your provisioning profile.
-- Then uncomment the `entitlements` block in `project.yml` and run `xcodegen generate` again. The phone app works without it.
+Apple granted the CarPlay Audio entitlement (`com.apple.developer.carplay-audio`) on 2 Dec 2026. It is a managed capability: enable **CarPlay Audio** on the App ID in the developer portal (Identifiers ▸ the App ID ▸ Capability Requests), and Xcode's automatic signing picks up a new provisioning profile. `project.yml` writes it into `Traveller/Traveller.entitlements`.
 
 ## What's inside
 
@@ -37,12 +33,16 @@ CarPlay audio apps need the `com.apple.developer.carplay-audio` entitlement. It 
 
 ### CarPlay (template UI that limits driver distraction)
 
-- **Places** tab: Surprise me, My places, Right now (Raining, After dark, Around midnight, Been here) and 8 regions. Choose a city, then a station, and the Now Playing screen opens.
-- **My Stations** tab: saved and recently played stations.
+Every tune-in to a new city plays like a flight. Apple doesn't let audio apps draw maps or their own views, so the globe arrives as pictures the phone draws (`GlobeRenderer`, land from Natural Earth in `LandDots`).
+
+- **Fly** tab: "Spin the globe", a row of 8 drawn globes, one per region. Then Surprise flight, Fly on (the next city west, following the sun) and Right now (Raining, After dark, Around midnight, Been here).
+- **City page**: a row of Wikipedia photos, local time and weather, the exchange rate from your home currency, what the city is known for, a favourite switch and the live stations.
+- **Favourites** tab: favourite cities as a photo row, saved stations, recently played.
 - **Genres** tab: stations from around the world for each genre.
-- **Now Playing**: a star button saves the station. **Stations** shows the queue for the current city.
-- Each city row shows its flag or photo, the temperature, the conditions, the local time and the weather symbol.
-- The app uses 3 tabs (an audio app may have at most 4) and goes 4 templates deep (at most 5). It plays audio with an `AVAudioSession` in `.playback` mode. `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` handle play, pause and next or previous station.
+- **Passport** tab: every city you have tuned in to, with the date of the first landing.
+- **Now Playing**: the artwork is a "boarding pass", a globe turned to the city with the route arcing in from the last one. The second line reads "Lisbon, Portugal · 18° · 9:42 PM" and opens the city page. Buttons: star the station, heart the city, fly on.
+- **Sound**: on arrival, a two-note chime (synthesised, no sound files) and a short spoken welcome play over the lowered radio. Turn it off in My Traveller ▸ In the car.
+- 4 tabs (the audio-app maximum), at most 5 templates deep. Audio uses `AVAudioSession` `.playback`; `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` handle play, pause and next or previous station.
 
 ### Design
 
@@ -61,7 +61,7 @@ Traveller/Services           RadioBrowser, WeatherService, PlaceService (Wikiped
                              AudioPlayer (shared by phone and car), LibraryStore, ImageLoader, LocationService
 Traveller/Views              Globe, Root, Arrival scene, SceneBackdrop + WeatherParticles, RadioDeck,
                              InfoSections, Search & Library
-Traveller/CarPlay            CarPlaySceneDelegate (tab bar, lists, Now Playing)
+Traveller/CarPlay            CarPlaySceneDelegate (tabs, city page, Now Playing), GlobeRenderer, LandDots
 .claude/skills               Claude Code skills used for this build (Apple SwiftUI/Design/MapKit/iOS, CarPlay). MIT licensed.
 ```
 
@@ -82,7 +82,7 @@ Many stations stream over plain `http`, so `NSAllowsArbitraryLoadsForMedia` is o
 - `Traveller/Resources/PrivacyInfo.xcprivacy` declares no tracking, no collected data, and `UserDefaults` use (reason `CA92.1`).
 - `ITSAppUsesNonExemptEncryption` is `NO` (standard HTTPS only).
 - `.github/workflows/build.yml` compiles an unsigned Release build on a GitHub macOS runner for every pull request, so build errors show up without a Mac.
-- v1 is iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), without the CarPlay entitlement.
+- iPhone only (`TARGETED_DEVICE_FAMILY: "1"`). 1.1 adds CarPlay.
 - Full-size Wikimedia and iNaturalist photos show their author and licence.
 
 ## Status

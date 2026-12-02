@@ -100,6 +100,7 @@ struct LibraryView: View {
     @State private var locationFailed = false
 
     var body: some View {
+        @Bindable var library = library
         NavigationStack {
             List {
                 Section {
@@ -138,6 +139,15 @@ struct LibraryView: View {
                     Section("Recently played") {
                         ForEach(library.recentStations) { StationRow(station: $0, queue: library.recentStations) }
                     }
+                }
+                Section {
+                    Toggle(isOn: $library.announceArrivals) {
+                        Label("Arrival announcements", systemImage: "airplane.arrival")
+                    }
+                } header: {
+                    Text("In the car")
+                } footer: {
+                    Text("In CarPlay, a chime and a short welcome with the local time and weather play when you fly to a new city.")
                 }
             }
             .scrollContentBackground(.hidden)
