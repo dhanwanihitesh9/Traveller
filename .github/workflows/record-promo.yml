@@ -9,6 +9,9 @@ on:
     branches: [claude/project-thread-kdeh0t]
     paths: [TravellerUITests/**, .github/workflows/record-promo.yml]
 
+permissions:
+  contents: write
+
 jobs:
   record:
     runs-on: macos-26
@@ -73,3 +76,16 @@ jobs:
         with:
           name: promo-footage
           path: out/
+
+      # Artifacts can't be downloaded from the cloud session, so the footage is
+      # also committed to this branch under promo-footage/.
+      - name: Commit footage to the branch
+        if: always()
+        run: |
+          mkdir -p promo-footage && cp out/* promo-footage/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add promo-footage
+          git commit -m "Promo footage from run ${GITHUB_RUN_ID}"
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
