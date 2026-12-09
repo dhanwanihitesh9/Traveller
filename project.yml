@@ -14,7 +14,8 @@ targets:
   Traveller:
     type: application
     platform: iOS
-    scheme: {}   # shared scheme, so CI and Product > Archive find it
+    scheme:      # shared scheme, so CI and Product > Archive find it
+      testTargets: [TravellerUITests]
     sources:
       - path: Traveller
     info:
@@ -87,3 +88,19 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
+
+  # Only used by .github/workflows/record-promo.yml to film the app for Instagram.
+  TravellerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TravellerUITests
+    dependencies:
+      - target: Traveller
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hiteshdhanwani.travellerapp.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+
