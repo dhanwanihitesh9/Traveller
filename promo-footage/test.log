@@ -1,0 +1,75 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Traveller.xcodeproj -scheme Traveller -destination id=53F06185-FD9D-4901-B900-E241B9D45EB6 -derivedDataPath dd "-only-testing:TravellerUITests/PromoRecording/testRecordPromo" CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:53F06185-FD9D-4901-B900-E241B9D45EB6, OS:26.5, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:53F06185-FD9D-4901-B900-E241B9D45EB6, OS:26.5, name:iPhone 17 Pro Max }
+2026-12-09 19:24:11.561906+0000 TravellerUITests-Runner[62232:157152] [Default] Running tests...
+2026-12-09 19:24:12.426608+0000 TravellerUITests-Runner[62232:160235] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-09 19:24:12.474352+0000 TravellerUITests-Runner[62232:160238] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[62232]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1069bc310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1066d4398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+Test Suite 'Selected tests' started at 2026-12-09 19:25:06.565.
+Test Suite 'TravellerUITests.xctest' started at 2026-12-09 19:25:06.571.
+Test Suite 'PromoRecording' started at 2026-12-09 19:25:06.572.
+Test Case '-[TravellerUITests.PromoRecording testRecordPromo]' started.
+    t =     0.01s Start Test at 2026-12-09 19:25:06.578
+    t =     0.55s Set Up
+    t =     0.58s Open com.hiteshdhanwani.travellerapp
+    t =     0.58s     Launch com.hiteshdhanwani.travellerapp
+2026-12-09 19:25:19.238 xcodebuild[12906:40150] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-09 19:25:19.239 xcodebuild[12906:40150] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    55.46s         Setting up automation session
+    t =    58.38s         Wait for com.hiteshdhanwani.travellerapp to idle
+PROMO-MARK 1796844377.515 launch
+PROMO-MARK 1796844390.188 globe-idle
+PROMO-MARK 1796844396.554 surprise-0
+    t =    90.04s Waiting 15.0s for "Surprise me" Button to exist
+    t =    91.17s     Checking `Expect predicate `existsNoRetry == 1` for object "Surprise me" Button`
+    t =    91.26s         Checking existence of `"Surprise me" Button`
+    t =   104.44s Tap "Surprise me" Button
+    t =   104.44s     Wait for com.hiteshdhanwani.travellerapp to idle
+    t =   104.46s     Find the "Surprise me" Button
+    t =   109.50s     Check for interrupting elements affecting "Surprise me" Button
+    t =   111.08s     Synthesize event
+    t =   111.81s         Failed: Failed to compute hit point for Button, {{729.7, 874.3}, {140.3, 39.7}}, label: 'Surprise me': Activation point invalid and no suggested hit points based on element frame
+    t =   111.81s         Requesting snapshot of accessibility hierarchy for app with pid 64539
+    t =   113.11s     Retrying `Tap "Surprise me" Button` (attempt #2)
+    t =   113.11s         Wait for com.hiteshdhanwani.travellerapp to idle
+    t =   113.22s         Find the "Surprise me" Button
+    t =   114.55s         Check for interrupting elements affecting "Surprise me" Button
+    t =   114.95s         Synthesize event
+    t =   116.66s             Failed: Failed to compute hit point for Button, {{729.7, 874.3}, {140.3, 39.7}}, label: 'Surprise me': Activation point invalid and no suggested hit points based on element frame
+    t =   116.67s             Requesting snapshot of accessibility hierarchy for app with pid 64539
+    t =   118.92s     Retrying `Tap "Surprise me" Button` (attempt #3)
+    t =   118.92s         Wait for com.hiteshdhanwani.travellerapp to idle
+    t =   118.93s         Find the "Surprise me" Button
+    t =   119.31s         Check for interrupting elements affecting "Surprise me" Button
+    t =   119.42s         Synthesize event
+    t =   119.50s             Failed: Failed to compute hit point for Button, {{729.7, 874.3}, {140.3, 39.7}}, label: 'Surprise me': Activation point invalid and no suggested hit points based on element frame
+    t =   119.50s             Requesting snapshot of accessibility hierarchy for app with pid 64539
+    t =   119.61s Requesting snapshot of accessibility hierarchy for app with pid 64539
+/Users/runner/work/Traveller/Traveller/TravellerUITests/PromoRecording.swift:18: error: -[TravellerUITests.PromoRecording testRecordPromo] : Failed to failed to compute hit point for Button, {{729.7, 874.3}, {140.3, 39.7}}, label: 'Surprise me': Activation point invalid and no suggested hit points based on element frame. (Underlying Error: Activation point invalid and no suggested hit points based on element frame)
+    t =   121.56s Tear Down
+Test Case '-[TravellerUITests.PromoRecording testRecordPromo]' failed (133.212 seconds).
+Test Suite 'PromoRecording' failed at 2026-12-09 19:27:19.803.
+	 Executed 1 test, with 1 failure (0 unexpected) in 133.212 (133.231) seconds
+Test Suite 'TravellerUITests.xctest' failed at 2026-12-09 19:27:19.805.
+	 Executed 1 test, with 1 failure (0 unexpected) in 133.212 (133.234) seconds
+Test Suite 'Selected tests' failed at 2026-12-09 19:27:20.096.
+	 Executed 1 test, with 1 failure (0 unexpected) in 133.212 (133.531) seconds
+2026-12-09 19:29:11.929 xcodebuild[12906:40150] [MT] IDETestOperationsObserverDebug: 2026.365 elapsed -- Testing started completed.
+2026-12-09 19:29:11.931 xcodebuild[12906:40150] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-09 19:29:11.931 xcodebuild[12906:40150] [MT] IDETestOperationsObserverDebug: 2026.366 sec, +2026.366 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Traveller/Traveller/dd/Logs/Test/Test-Traveller-2026.12.09_18-54-51-+0000.xcresult
+
+Failing tests:
+	PromoRecording.testRecordPromo()
+
+** TEST EXECUTE FAILED **
+
+Testing started
