@@ -1,7 +1,7 @@
 import SwiftUI
 import MapKit
 
-/// The spinnable satellite globe with all 92 cities as glowing points.
+/// The spinnable satellite globe with every city as glowing points.
 struct GlobeView: View {
     @Environment(AppModel.self) private var model
     @Environment(AudioPlayer.self) private var player

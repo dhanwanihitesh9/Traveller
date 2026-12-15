@@ -1,6 +1,6 @@
 # Traveller for iPhone and CarPlay
 
-Traveller is a native iOS 26 app based on [hiteshdhanwani.com/traveller](https://hiteshdhanwani.com/traveller). You spin a satellite globe and tap one of 92 cities to arrive there. The app then plays that city's live local radio. It also shows the city's photos, its weather right now drawn into the scene, its landmarks, its food, plants and animals spotted nearby, and what your money is worth there. In the car, the same radio runs on CarPlay.
+Traveller is a native iOS 26 app based on [hiteshdhanwani.com/traveller](https://hiteshdhanwani.com/traveller). You spin a satellite globe and tap one of 152 cities to arrive there. The app then plays that city's live local radio. It also shows the city's photos, its weather right now drawn into the scene, its landmarks, its food, plants and animals spotted nearby, and what your money is worth there. In the car, the same radio runs on CarPlay.
 
 ## Run it
 
@@ -58,7 +58,7 @@ Every tune-in to a new city plays like a flight. Apple doesn't let audio apps dr
 ```
 project.yml                  XcodeGen spec (Info.plist, entitlements, scenes)
 Traveller/App                App entry, scene routing, AppModel (globe state)
-Traveller/Models             City, Country, the 92 cities, genres
+Traveller/Models             City, Country, the 152 cities, genres
 Traveller/Services           RadioBrowser, WeatherService, PlaceService (Wikipedia, iNaturalist, rates),
                              AudioPlayer (shared by phone and car), LibraryStore, ImageLoader, LocationService
 Traveller/Views              Globe, Root, Arrival scene, SceneBackdrop + WeatherParticles, RadioDeck,

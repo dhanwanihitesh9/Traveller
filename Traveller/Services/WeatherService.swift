@@ -159,7 +159,7 @@ actor WeatherService {
             utcOffsetSeconds: r.utc_offset_seconds)
     }
 
-    /// One request for every city on the globe ("Checking the weather in 92 cities…").
+    /// One request for every city on the globe ("Checking the weather in every city…").
     func current(for cities: [City]) async throws -> [String: CurrentWeather] {
         var result: [String: CurrentWeather] = [:]
         for chunk in stride(from: 0, to: cities.count, by: 50).map({ Array(cities[$0..<min($0 + 50, cities.count)]) }) {
