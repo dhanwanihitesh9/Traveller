@@ -215,6 +215,15 @@ struct Greeting {
             ("US", "Hey there!", "Hey there", "en-US"),
             ("VN", "Xin chào!", "Xin chao", "vi-VN"),
             ("ZA", "Sawubona!", "Sawubona", "en-ZA"),
+            ("BH", "مرحبا", "Marhaba", "ar-SA"),
+            ("CN", "你好", "Ni hao", "zh-CN"),
+            ("IR", "سلام", "Salaam", "ar-SA"),
+            ("KW", "مرحبا", "Marhaba", "ar-SA"),
+            ("KZ", "Сәлеметсіз бе!", "Salemetsiz be", "ru-RU"),
+            ("SA", "مرحبا", "Marhaba", "ar-SA"),
+            ("TN", "عسلامة", "Aslema", "ar-SA"),
+            ("TZ", "Karibu!", "Karibu", "en-GB"),
+            ("UZ", "Assalomu alaykum!", "Assalomu alaykum", "en-GB"),
         ]
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.0, Greeting(native: $0.1, romanised: $0.2, language: $0.3)) })
     }()

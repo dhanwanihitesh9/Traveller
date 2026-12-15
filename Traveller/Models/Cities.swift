@@ -1,6 +1,6 @@
 import Foundation
 
-/// The 92 cities on the Traveller globe, in the same order as the web concept.
+/// The cities on the Traveller globe. The first 92 follow the web concept's order; the rest were added in the app.
 enum Cities {
     static let all: [City] = [
         City("Dubai", "AE", 25.2048, 55.2708, trip: "Home"),
@@ -95,6 +95,80 @@ enum Cities {
         City("Buenos Aires", "AR", -34.6037, -58.3816),
         City("São Paulo", "BR", -23.5505, -46.6333),
         City("Rio de Janeiro", "BR", -22.9068, -43.1729),
+
+        // Pakistan
+        City("Lahore", "PK", 31.5204, 74.3587),
+        City("Islamabad", "PK", 33.6844, 73.0479),
+        City("Rawalpindi", "PK", 33.5651, 73.0169),
+        City("Faisalabad", "PK", 31.4504, 73.1350),
+        City("Multan", "PK", 30.1575, 71.5249),
+        City("Peshawar", "PK", 34.0151, 71.5249),
+        City("Quetta", "PK", 30.1798, 66.9750),
+        City("Hyderabad", "PK", 25.3960, 68.3578, wiki: "Hyderabad, Sindh"),
+        City("Sialkot", "PK", 32.4945, 74.5229),
+        City("Gujranwala", "PK", 32.1877, 74.1945),
+        City("Bahawalpur", "PK", 29.3956, 71.6836),
+        City("Sukkur", "PK", 27.7052, 68.8574),
+        City("Larkana", "PK", 27.5570, 68.2264),
+        City("Abbottabad", "PK", 34.1688, 73.2215),
+        City("Murree", "PK", 33.9070, 73.3943),
+        City("Muzaffarabad", "PK", 34.3700, 73.4711),
+        City("Gilgit", "PK", 35.9208, 74.3080),
+        City("Skardu", "PK", 35.2971, 75.6333),
+        City("Gwadar", "PK", 25.1264, 62.3225),
+
+        // More of South Asia
+        City("Hyderabad", "IN", 17.3850, 78.4867),
+        City("Chennai", "IN", 13.0827, 80.2707),
+        City("Kolkata", "IN", 22.5726, 88.3639),
+        City("Jaipur", "IN", 26.9124, 75.7873),
+        City("Ahmedabad", "IN", 23.0225, 72.5714),
+
+        // Gulf, Iran and Central Asia
+        City("Abu Dhabi", "AE", 24.4539, 54.3773),
+        City("Riyadh", "SA", 24.7136, 46.6753),
+        City("Jeddah", "SA", 21.4858, 39.1925),
+        City("Kuwait City", "KW", 29.3759, 47.9774),
+        City("Manama", "BH", 26.2285, 50.5860),
+        City("Tehran", "IR", 35.6892, 51.3890),
+        City("Tashkent", "UZ", 41.2995, 69.2401),
+        City("Almaty", "KZ", 43.2220, 76.8512),
+
+        // East and Southeast Asia
+        City("Beijing", "CN", 39.9042, 116.4074),
+        City("Shanghai", "CN", 31.2304, 121.4737),
+        City("Kyoto", "JP", 35.0116, 135.7681),
+        City("Busan", "KR", 35.1796, 129.0756),
+        City("Ho Chi Minh City", "VN", 10.8231, 106.6297),
+        City("Chiang Mai", "TH", 18.7883, 98.9853),
+
+        // Africa
+        City("Marrakesh", "MA", 31.6295, -7.9811),
+        City("Tunis", "TN", 36.8065, 10.1815),
+        City("Dar es Salaam", "TZ", -6.7924, 39.2083),
+        City("Durban", "ZA", -29.8587, 31.0218),
+
+        // Europe
+        City("Manchester", "GB", 53.4808, -2.2426),
+        City("Milan", "IT", 45.4642, 9.1900),
+        City("Venice", "IT", 45.4408, 12.3155),
+        City("Florence", "IT", 43.7696, 11.2558),
+        City("Nice", "FR", 43.7102, 7.2620),
+        City("Geneva", "CH", 46.2044, 6.1432),
+        City("Seville", "ES", 37.3891, -5.9845),
+        City("Porto", "PT", 41.1579, -8.6291),
+        City("Kraków", "PL", 50.0647, 19.9450),
+
+        // Americas and Oceania
+        City("Boston", "US", 42.3601, -71.0589),
+        City("Washington DC", "US", 38.9072, -77.0369, wiki: "Washington, D.C."),
+        City("Austin", "US", 30.2672, -97.7431, wiki: "Austin, Texas"),
+        City("Las Vegas", "US", 36.1699, -115.1398),
+        City("Cancún", "MX", 21.1619, -86.8515),
+        City("Cartagena", "CO", 10.3910, -75.4794, wiki: "Cartagena, Colombia"),
+        City("Cusco", "PE", -13.5320, -71.9675),
+        City("Brisbane", "AU", -27.4698, 153.0251),
+        City("Queenstown", "NZ", -45.0312, 168.6626, wiki: "Queenstown, New Zealand"),
     ]
 
     static func byID(_ id: String) -> City? { all.first { $0.id == id } }

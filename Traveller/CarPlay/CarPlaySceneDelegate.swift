@@ -268,7 +268,26 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func pushCities(title: String, cities: [City]) {
-        let items: [CPListItem] = cities.prefix(Int(CPListTemplate.maximumItemCount)).map { city in
+        let limit = Int(CPListTemplate.maximumItemCount)
+        let countries = cities.reduce(into: [String]()) { if !$0.contains($1.countryCode) { $0.append($1.countryCode) } }
+        // A region with more cities than the car can list opens by country first.
+        if cities.count > limit, countries.count > 1 {
+            let items: [CPListItem] = countries.prefix(limit).map { code in
+                let group = cities.filter { $0.countryCode == code }
+                let item = CPListItem(text: group[0].country.name,
+                                      detailText: group.count == 1 ? group[0].name : "\(group.count) cities",
+                                      image: flagImage(group[0].flag))
+                item.accessoryType = .disclosureIndicator
+                item.handler = { [weak self] _, done in
+                    if group.count == 1 { self?.openCity(group[0]) } else { self?.pushCities(title: group[0].country.name, cities: group) }
+                    done()
+                }
+                return item
+            }
+            push(CPListTemplate(title: title, sections: [CPListSection(items: items)]))
+            return
+        }
+        let items: [CPListItem] = cities.prefix(limit).map { city in
             let w = AppModel.shared.weather[city.id]
             let detail = w.map { "\(formatTemp($0.temperature)) \($0.condition.label) · \(localTime($0.utcOffsetSeconds))" } ?? city.country.name
             let accessory = w.flatMap { UIImage(systemName: $0.condition.symbol)?.applyingSymbolConfiguration(.preferringMulticolor()) }

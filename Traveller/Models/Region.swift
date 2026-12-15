@@ -36,10 +36,10 @@ enum Region: String, CaseIterable {
     static func of(_ city: City) -> Region {
         if city.name == "Honolulu" { return .oceania }
         switch city.countryCode {
-        case "AE", "AM", "GE", "AZ", "TR", "LB", "JO", "OM", "QA": return .middleEast
-        case "EG", "MA", "NG", "GH", "KE", "ET", "ZA": return .africa
+        case "AE", "AM", "GE", "AZ", "TR", "LB", "JO", "OM", "QA", "SA", "KW", "BH", "IR", "UZ", "KZ": return .middleEast
+        case "EG", "MA", "NG", "GH", "KE", "ET", "ZA", "TN", "TZ": return .africa
         case "IN", "PK", "NP", "LK", "BD": return .southAsia
-        case "ID", "TH", "VN", "MY", "SG", "PH", "HK", "TW", "KR", "JP": return .eastAsia
+        case "ID", "TH", "VN", "MY", "SG", "PH", "HK", "TW", "KR", "JP", "CN": return .eastAsia
         case "AU", "NZ": return .oceania
         case "US", "CA": return .northAmerica
         case "MX", "CU", "JM", "CO", "PE", "CL", "AR", "BR": return .latinAmerica

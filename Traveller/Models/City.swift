@@ -114,6 +114,15 @@ struct Country {
             ("CL", "Chile", "CLP", "Chilean cuisine"),
             ("AR", "Argentina", "ARS", "Argentine cuisine"),
             ("BR", "Brazil", "BRL", "Brazilian cuisine"),
+            ("SA", "Saudi Arabia", "SAR", "Saudi Arabian cuisine"),
+            ("KW", "Kuwait", "KWD", "Kuwaiti cuisine"),
+            ("BH", "Bahrain", "BHD", "Bahraini cuisine"),
+            ("IR", "Iran", "IRR", "Iranian cuisine"),
+            ("UZ", "Uzbekistan", "UZS", "Uzbek cuisine"),
+            ("KZ", "Kazakhstan", "KZT", "Kazakh cuisine"),
+            ("CN", "China", "CNY", "Chinese cuisine"),
+            ("TN", "Tunisia", "TND", "Tunisian cuisine"),
+            ("TZ", "Tanzania", "TZS", "Tanzanian cuisine"),
         ]
         return Dictionary(uniqueKeysWithValues: rows.map { ($0.0, Country(code: $0.0, name: $0.1, currency: $0.2, cuisineArticle: $0.3)) })
     }()
